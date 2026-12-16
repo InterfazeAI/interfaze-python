@@ -9,7 +9,7 @@ permissions:
 
 jobs:
   build:
-    runs-on: ubuntu-latest
+    runs-on: warp-ubuntu-latest-x64-2x
     steps:
       - uses: actions/checkout@v5
       - uses: astral-sh/setup-uv@v9.0.0
@@ -27,7 +27,7 @@ jobs:
   testpypi:
     needs: build
     if: github.event.release.prerelease == true
-    runs-on: ubuntu-latest
+    runs-on: warp-ubuntu-latest-x64-2x
     environment:
       name: testpypi
       url: https://test.pypi.org/p/interfaze
@@ -45,7 +45,7 @@ jobs:
   pypi:
     needs: build
     if: github.event.release.prerelease == false
-    runs-on: ubuntu-latest
+    runs-on: warp-ubuntu-latest-x64-2x
     environment:
       name: pypi
       url: https://pypi.org/p/interfaze
