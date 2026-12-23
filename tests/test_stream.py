@@ -251,6 +251,37 @@ def test_async_stream_json_object_strips_fence():
 
 
 @respx.mock
+def test_async_stream_text_property_strips_fence_for_json_object():
+    mock_sse(FENCED_JSON)
+
+    async def go():
+        stream = AsyncInterfaze(api_key="t").chat.completions.stream(
+            messages=[{"role": "user", "content": "x"}], response_format={"type": "json_object"}
+        )
+        await stream.get_final_completion()
+        return stream.text
+
+    text = asyncio.run(go())
+    assert not text.lstrip().startswith("```")
+    assert json.loads(text)["city"] == "Tokyo"
+
+
+@respx.mock
+def test_async_stream_text_property_strips_side_channels():
+    mock_sse(STREAM_THINK)
+
+    async def go():
+        stream = AsyncInterfaze(api_key="t").chat.completions.stream(
+            messages=[{"role": "user", "content": "x"}]
+        )
+        async for _ in stream.text_deltas():
+            pass
+        return stream.text
+
+    assert asyncio.run(go()) == "The sky is blue."
+
+
+@respx.mock
 def test_async_double_consume_raises():
     mock_sse(STREAM_CHUNKS)
 
