@@ -301,6 +301,11 @@ class AsyncInterfazeStream:
                 yield piece
         self._done = True
 
+    @property
+    def text(self) -> str:
+        text = strip_side_channels(self._state.content)[0]
+        return strip_json_fence(text) if self._strip_fence else text
+
     async def get_final_completion(self) -> InterfazeChatCompletion:
         if not self._started:
             self._started = True
