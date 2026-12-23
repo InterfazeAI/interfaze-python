@@ -13,7 +13,10 @@ from ._types import FieldEvidence, Precontext
 
 # "1,240.50", "$491.18" and "8.5%", but not "INV-20931" or "1.234,56".
 _NUMBER = re.compile(r"([-+]?)[$€£¥₹]?(\d{1,3}(?:,\d{2,3})*,\d{3}|\d+)(\.\d+)?%?")
-_SPACED_THOUSANDS = re.compile(r"[-+]?[$€£¥₹]?\d{1,3} \d{3}(?!\d)")
+_SPACED_THOUSANDS = re.compile(r"[-+]?(?:[$€£¥₹]|[A-Z]{3})?\d{1,3} \d{3}(?!\d)")
+# Text next to a number that changes its value: "- $ 50", "( 50 )", "50 CR", "1240 .50".
+_CHANGES_NEXT = re.compile(r"(?:(?:^|\s)[-+(\u2212\u2013\u2014]\s?(?:[$€£¥₹]|[A-Z]{3})?|\d\.)$")
+_CHANGES_PREVIOUS = re.compile(r"(?:(?:[$€£¥₹]|[A-Z]{3})\s?)?(?:[-)\u2212\u2013\u2014]|[CD]R\b|[.,]\s?\d)")
 
 
 class _Word(NamedTuple):
@@ -33,17 +36,28 @@ def _number(text: str) -> Optional[Decimal]:
     return Decimal(f"{m[1]}{m[2].replace(',', '')}{m[3] or ''}") if m else None
 
 
+def _one_number(left: _Word, right: _Word) -> bool:
+    """Whether two words can be one number with a space, like "1 240.50", and not two table columns."""
+    if not _SPACED_THOUSANDS.match(f"{left.text} {right.text}"):
+        return False
+    try:
+        a, b = left.bounds or {}, right.bounds or {}
+        return bool(b["top_left"]["x"] - a["top_right"]["x"] < b["height"])
+    except KeyError:
+        return True
+
+
 def _may_be_partial(line: List[_Word], start: int, end: int) -> bool:
-    """Whether a number at the edge of a span can continue outside it, like "1 240.50", "- 5" or "( 50 )"."""
-    first, last = line[start].text, line[end - 1].text
-    before = line[start - 1].text if start else ""
-    after = line[end].text if end < len(line) else ""
-    return (
-        _number(first) is not None
-        and (before in ("-", "+", "\u2212", "(") or _SPACED_THOUSANDS.match(f"{before} {first}") is not None)
-    ) or (
-        _number(last) is not None and (after == ")" or _SPACED_THOUSANDS.match(f"{last} {after}") is not None)
-    )
+    """Whether the text next to a span can change the number at its edge."""
+    before, after = line[max(start - 2, 0) : start], line[end : end + 2]
+    first, last = line[start], line[end - 1]
+    if _number(first.text) is not None and before:
+        if _CHANGES_NEXT.search(" ".join(w.text for w in before)) or _one_number(before[-1], first):
+            return True
+    if _number(last.text) is not None and after:
+        if _CHANGES_PREVIOUS.match(" ".join(w.text for w in after)) or _one_number(last, after[0]):
+            return True
+    return False
 
 
 def _ocr_lines(completion: ChatCompletion) -> List[List[_Word]]:

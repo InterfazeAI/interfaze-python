@@ -92,8 +92,8 @@ for path, ev in field_evidence(res).items():
 ```
 
 - `matched`: the value is on the page once. `confidence` is the lowest OCR word score, with the `page` and the word `bounds`.
-- `ambiguous`: the value is there more than once, or can be a part of a longer number. No boxes.
-- `not_found`: no single OCR line has this text, for example a reformatted date or a value that wraps to the next line.
+- `ambiguous`: the value is there more than once, or the text next to it can change the number (`- 50`, `50 CR`, `1 240.50`). No boxes.
+- `not_found`: no single OCR line has this text, for example a reformatted date or a value that wraps to the next line. JSON numbers ignore `$` and `,`, but strings must have the exact text.
 
 A match shows that the text is on the page, not that the model chose the correct field. Empty, `null` and boolean fields are left out. Choose the threshold on your own documents.
 

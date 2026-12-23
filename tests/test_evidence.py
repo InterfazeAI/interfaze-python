@@ -150,6 +150,17 @@ def test_value_split_across_lines_or_pages_is_not_found():
         (1, ["1", "240.50"]),
         (5, ["-", "5"]),
         ("50", ["(", "50", ")"]),
+        (50, ["-", "$", "50"]),
+        (50, ["-$", "50"]),
+        (50, ["($", "50", "USD)"]),
+        (50, ["-", "USD", "50"]),
+        (50, ["\u2013", "50"]),
+        (50, ["50", "-"]),
+        (50, ["50", "CR"]),
+        (1240, ["1240", ".50"]),
+        (1240, ["1240", ",50"]),
+        (50, ["1240.", "50"]),
+        (240, ["USD1", "240"]),
     ],
 )
 def test_possible_part_of_a_longer_number_is_ambiguous(value: Any, words: List[str]):
@@ -170,3 +181,18 @@ def test_number_too_large_for_decimal_raises():
     result = InterfazeChatCompletion.model_validate(completion('{"v": 1e9999999999999999999}'))
     with pytest.raises(InterfazeError, match="needs a JSON answer"):
         field_evidence(result)
+
+
+@pytest.mark.parametrize("words", [["$", "50"], ["Total:", "50", "USD"], ["Net", "50"]])
+def test_unsigned_number_matches(words: List[str]):
+    assert evidence({"v": 50}, ocr(*((w, 0.9) for w in words)))["v"].status == "matched"
+
+
+@pytest.mark.parametrize(("gap", "status"), [(3, "ambiguous"), (40, "matched")])
+def test_numbers_in_separate_columns_are_not_one_number(gap: int, status: str):
+    entry = ocr(("2", 0.9), ("168.00", 0.9))
+    words = entry["result"]["sections"][0]["lines"][0]["words"]
+    words[0]["bounds"] = {"top_left": {"x": 0, "y": 0}, "top_right": {"x": 8, "y": 0}, "height": 12}
+    words[1]["bounds"] = {"top_left": {"x": 8 + gap, "y": 0}, "top_right": {"x": 90, "y": 0}, "height": 12}
+    ev = evidence({"qty": 2, "price": 168}, entry)
+    assert (ev["qty"].status, ev["price"].status) == (status, status)
