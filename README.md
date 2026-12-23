@@ -95,7 +95,7 @@ for path, ev in field_evidence(res).items():
 - `ambiguous`: the value is there more than once, or the text next to it can change the number (`- 50`, `50 CR`, `1 240.50`). No boxes.
 - `not_found`: no single OCR line has this text, for example a reformatted date or a value that wraps to the next line. JSON numbers ignore `$` and `,`, but strings must have the exact text.
 
-A match shows that the text is on the page, not that the model chose the correct field. Empty, `null` and boolean fields are left out. Choose the threshold on your own documents.
+A match shows that the text is on the page, not that the model chose the correct field. Do not ask for a `confidence` field in the schema: the model writes that number, so it is not on the page and goes to review. Empty, `null` and boolean fields are left out. Choose the threshold on your own documents.
 
 ## Chat
 
