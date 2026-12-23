@@ -79,6 +79,24 @@ for p in res.precontext or []:
     print(p.name, p.result)  # e.g. "ocr" -> { text, boxes, confidence, … }
 ```
 
+### Field evidence
+
+`field_evidence()` looks up each value of a [structured answer](#structured-output) in the OCR words and returns their score and boxes, so you can send doubtful fields to review:
+
+```python
+from interfaze import field_evidence
+
+for path, ev in field_evidence(res).items():
+    if ev.status != "matched" or ev.confidence is None or ev.confidence < 0.9:
+        print("review", path, ev.status, ev.confidence)  # e.g. review items[0].price matched 0.77
+```
+
+- `matched`: the value is on the page once. `confidence` is the lowest OCR word score, with the `page` and the word `bounds`.
+- `ambiguous`: the value is there more than once, or can be a part of a longer number. No boxes.
+- `not_found`: no single OCR line has this text, for example a reformatted date or a value that wraps to the next line.
+
+A match shows that the text is on the page, not that the model chose the correct field. Empty, `null` and boolean fields are left out. Choose the threshold on your own documents.
+
 ## Chat
 
 ```python
@@ -346,6 +364,7 @@ from interfaze import BadRequestError, InterfazeError, RateLimitError
 | [Forecasting](#tasks)                   | `tasks.forecast`                                |
 | [Guardrails](#guardrails)               | `guard`                                         |
 | [Precontext](#precontext)               | `res.precontext`                                |
+| [Field evidence](#field-evidence)       | `field_evidence()`                              |
 
 ## License
 

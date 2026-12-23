@@ -1,6 +1,6 @@
 from __future__ import annotations
 
-from typing import Any, List, Literal, Optional
+from typing import Any, Dict, List, Literal, Optional
 
 from openai.types.chat import ChatCompletion
 from pydantic import BaseModel, ConfigDict
@@ -44,6 +44,13 @@ class Precontext(BaseModel):
     model_config = ConfigDict(extra="allow")
     name: Optional[str] = None
     result: Any = None
+
+
+class FieldEvidence(BaseModel):
+    status: Literal["matched", "ambiguous", "not_found"]
+    confidence: Optional[float] = None  # lowest OCR word score
+    page: Optional[int] = None
+    bounds: List[Dict[str, Any]] = []  # one box per OCR word, only when matched
 
 
 class InterfazeChatCompletion(ChatCompletion):
